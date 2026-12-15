@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}FoodDash | Online Food Ordering{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">FD</span>
+        <span>FoodDash</span>
+      </a>
+
+      <nav class="nav-links">
+        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+          Restaurants
+        </a>
+        <a class="nav-link {% if request.endpoint == 'track_order' %}active{% endif %}" href="{{ url_for('track_order') }}">
+          Track Order
+        </a>
+        {% if current_user %}
+          <a class="nav-link {% if request.endpoint in ['list_orders', 'order_detail'] %}active{% endif %}" href="{{ url_for('list_orders') }}">
+            My Orders
+          </a>
+          {% if current_user['role'] == 'admin' %}
+            <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+              Operations Console
+            </a>
+          {% endif %}
+          <a class="nav-link cart-pill" href="{{ url_for('view_cart') }}">
+            Cart <span class="cart-badge">{{ cart_count }}</span>
+          </a>
+          <a class="nav-link {% if request.endpoint == 'profile' %}active{% endif %}" href="{{ url_for('profile') }}">
+            {{ current_user['username'] }}
+          </a>
+          <a class="nav-link" href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+          <a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">
+            Login
+          </a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">Sign Up</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}" data-auto-dismiss="true">
+                <span>{{ message }}</span>
+                <button type="button" class="btn btn-sm btn-outline" onclick="this.parentElement.remove()">Dismiss</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>FoodDash</strong> &bull; Monolithic Online Food Ordering System (Flask + SQLite)</span>
+      <span>Reg. No: <strong>URK24CS1180</strong> &bull; All 8 Core Features Integrated</span>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

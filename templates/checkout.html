@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Checkout & Payment | FoodDash{% endblock %}
+
+{% block content %}
+<h1 style="margin: 0 0 18px; font-size: 1.65rem;">Checkout &amp; Simulated Payment</h1>
+
+<div class="split-layout">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="section-title">Delivery &amp; Payment Details</h2>
+      <form method="post" action="{{ url_for('checkout') }}">
+        <div class="form-group">
+          <label class="form-label">Delivery Address *</label>
+          <input
+            type="text"
+            name="delivery_address"
+            class="form-control"
+            value="{{ current_user['address'] }}"
+            placeholder="House/Hostel No, Street, City"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Contact Phone *</label>
+          <input
+            type="text"
+            name="contact_phone"
+            class="form-control"
+            value="{{ current_user['phone'] }}"
+            placeholder="+91 98765 43210"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Special Delivery Instructions</label>
+          <input
+            type="text"
+            name="special_instructions"
+            class="form-control"
+            placeholder="e.g. Ring bell twice, extra napkins"
+          />
+        </div>
+
+        <div class="grid grid-2" style="gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Payment Method *</label>
+            <select name="payment_method" class="form-control" required>
+              {% for method in payment_methods %}
+                <option value="{{ method }}">{{ method }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Simulated Payment Outcome</label>
+            <select name="simulate_outcome" class="form-control">
+              <option value="success">Simulate Successful Payment (Paid)</option>
+              <option value="fail">Simulate Declined Payment (Failed)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 8px;">
+          Place Order &amp; Pay &#8377;{{ "%.2f"|format(cart['total']) }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <h2 class="section-title">{{ cart['restaurant']['name'] }}</h2>
+      {% for item in cart['items'] %}
+        <div class="summary-line">
+          <span>{{ item['quantity'] }} &times; {{ item['item_name'] }}</span>
+          <span>&#8377;{{ "%.2f"|format(item['line_total']) }}</span>
+        </div>
+      {% endfor %}
+
+      <div style="border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;">
+        <div class="summary-line">
+          <span class="muted">Subtotal</span>
+          <span>&#8377;{{ "%.2f"|format(cart['subtotal']) }}</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">GST (5%)</span>
+          <span>&#8377;{{ "%.2f"|format(cart['tax']) }}</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Delivery Fee</span>
+          <span>&#8377;{{ "%.2f"|format(cart['delivery_fee']) }}</span>
+        </div>
+        <div class="summary-line summary-total">
+          <span>Total Payable</span>
+          <span>&#8377;{{ "%.2f"|format(cart['total']) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

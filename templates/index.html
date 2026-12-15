@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Restaurants | FoodDash{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <span class="hero-tag">Monolithic Flask Application &bull; Shared SQLite DB</span>
+  <h1>Fresh meals delivered fast from local kitchens.</h1>
+  <p>
+    Browse curated restaurants, explore categorized menus, manage your shopping cart, simulate checkout payments, and track live delivery status in one unified application.
+  </p>
+
+  <form class="search-bar" method="get" action="{{ url_for('index') }}">
+    <input
+      type="text"
+      name="search"
+      placeholder="Search restaurants, cuisines, or specialties..."
+      value="{{ search }}"
+    />
+    <select name="cuisine">
+      <option value="ALL">All Cuisines</option>
+      {% for c in cuisines %}
+        <option value="{{ c }}" {% if selected_cuisine == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Search Kitchens</button>
+    {% if search or selected_cuisine != 'ALL' %}
+      <a href="{{ url_for('index') }}" class="btn btn-outline">Reset</a>
+    {% endif %}
+  </form>
+</section>
+
+<div class="chip-row">
+  <a href="{{ url_for('index') }}" class="chip {% if selected_cuisine == 'ALL' %}active{% endif %}">All Kitchens</a>
+  {% for c in cuisines %}
+    <a
+      href="{{ url_for('index', cuisine=c, search=search) }}"
+      class="chip {% if selected_cuisine == c %}active{% endif %}"
+    >
+      {{ c }}
+    </a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2">
+  {% for r in restaurants %}
+    <article class="card card-hover">
+      <div class="restaurant-banner" style="background: linear-gradient(135deg, {{ r['badge_color'] }}, #1e293b);">
+        <div>
+          <span class="badge {% if r['is_open'] %}badge-success{% else %}badge-danger{% endif %}" style="margin-bottom: 6px;">
+            {{ 'Open Now' if r['is_open'] else 'Closed' }}
+          </span>
+          <h2 style="margin: 0; font-size: 1.25rem;">{{ r['name'] }}</h2>
+          <div style="font-size: 0.88rem; opacity: 0.9;">{{ r['cuisine'] }}</div>
+        </div>
+        <span class="rating-pill">&#9733; {{ "%.1f"|format(r['rating']) }}</span>
+      </div>
+
+      <div class="card-body">
+        <p class="muted" style="margin: 0 0 12px;">{{ r['description'] }}</p>
+        <div class="meta-row">
+          <span>&#9201; {{ r['delivery_time_mins'] }} mins delivery</span>
+          <span>{{ dish_counts.get(r['id'], 0) }} dishes available</span>
+        </div>
+        <div class="meta-row" style="margin-top: 0;">
+          <span>&#128205; {{ r['address'] }}</span>
+          <span>{{ r['phone'] }}</span>
+        </div>
+        <a href="{{ url_for('restaurant_detail', restaurant_id=r['id']) }}" class="btn btn-dark btn-block">
+          Browse Menu &amp; Order
+        </a>
+      </div>
+    </article>
+  {% else %}
+    <div class="card">
+      <div class="card-body">
+        <h3 style="margin-top: 0;">No restaurants matched your search</h3>
+        <p class="muted">Try clearing your search filters to view all available kitchens.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Show All Restaurants</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

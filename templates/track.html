@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Track Order | FoodDash{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-body">
+    <h1 style="margin: 0 0 6px; font-size: 1.55rem;">Track Your Order</h1>
+    <p class="muted" style="margin: 0 0 16px;">Enter an order number (for example <code>ORD-1001</code> or <code>ORD-1002</code>) to inspect real-time order and delivery status.</p>
+
+    <form method="get" action="{{ url_for('track_order') }}" style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <input
+        type="text"
+        name="order_number"
+        class="form-control"
+        style="max-width: 320px;"
+        placeholder="e.g. ORD-1002"
+        value="{{ order_number }}"
+        required
+      />
+      <button type="submit" class="btn btn-primary">Track Order</button>
+    </form>
+  </div>
+</div>
+
+{% if order %}
+  <div class="card">
+    <div class="card-body">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h2 style="margin: 0;">{{ order['order_number'] }} &mdash; {{ order['restaurant_name'] }}</h2>
+          <div class="muted">Total: &#8377;{{ "%.2f"|format(order['total_amount']) }} &bull; Updated: {{ order['updated_at'] }}</div>
+        </div>
+        <span id="live-order-status" class="badge {% if order['status'] == 'Delivered' %}badge-success{% elif order['status'] == 'Cancelled' %}badge-danger{% else %}badge-warning{% endif %}">
+          {{ order['status'] }}
+        </span>
+      </div>
+
+      {% if order['status'] != 'Cancelled' %}
+        <div class="stepper">
+          {% for stage in order_stages %}
+            {% set idx = loop.index0 %}
+            <div class="step {% if idx < current_stage_idx or (idx == current_stage_idx and order['status'] == 'Delivered') %}done{% elif idx == current_stage_idx %}current{% endif %}">
+              <div class="step-num">{{ loop.index }}</div>
+              <div>{{ stage }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="grid grid-2" style="margin-top: 16px;">
+        <div>
+          <strong>Payment Status:</strong>
+          <span id="live-payment-status">{{ payment['payment_status'] if payment else 'N/A' }}</span>
+          ({{ payment['payment_method'] if payment else '' }})
+        </div>
+        <div>
+          <strong>Delivery Status:</strong>
+          <span id="live-delivery-status">{{ delivery['delivery_status'] if delivery else 'N/A' }}</span>
+          &bull; Rider: <span id="live-driver-name">{{ delivery['driver_name'] if delivery else 'Unassigned' }}</span>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button id="refresh-tracking-btn" type="button" class="btn btn-outline btn-sm" onclick="refreshOrderStatus('{{ order['order_number'] }}')">
+          Refresh Live Status
+        </button>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

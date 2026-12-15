@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart | FoodDash{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+  <div>
+    <h1 style="margin: 0; font-size: 1.65rem;">Your Shopping Cart</h1>
+    {% if cart['restaurant'] %}
+      <p class="muted" style="margin: 4px 0 0;">Ordering from <strong>{{ cart['restaurant']['name'] }}</strong></p>
+    {% endif %}
+  </div>
+  {% if cart['items'] %}
+    <form method="post" action="{{ url_for('clear_cart') }}">
+      <button type="submit" class="btn btn-danger btn-sm">Clear Cart</button>
+    </form>
+  {% endif %}
+</div>
+
+{% if cart['items'] %}
+  <div class="split-layout">
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unit Price</th>
+              <th>Quantity</th>
+              <th>Line Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in cart['items'] %}
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center;">
+                    <span class="veg-dot {% if not item['is_veg'] %}nonveg-dot{% endif %}"></span>
+                    <strong>{{ item['item_name'] }}</strong>
+                  </div>
+                  <div class="muted" style="font-size: 0.82rem;">{{ item['description'] }}</div>
+                </td>
+                <td>&#8377;{{ "%.2f"|format(item['price']) }}</td>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <form method="post" action="{{ url_for('update_cart_item', cart_id=item['cart_id']) }}">
+                      <input type="hidden" name="action" value="dec" />
+                      <button type="submit" class="btn btn-outline btn-sm">-</button>
+                    </form>
+                    <span style="min-width: 24px; text-align: center; font-weight: 700;">{{ item['quantity'] }}</span>
+                    <form method="post" action="{{ url_for('update_cart_item', cart_id=item['cart_id']) }}">
+                      <input type="hidden" name="action" value="inc" />
+                      <button type="submit" class="btn btn-outline btn-sm">+</button>
+                    </form>
+                  </div>
+                </td>
+                <td class="price">&#8377;{{ "%.2f"|format(item['line_total']) }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('remove_cart_item', cart_id=item['cart_id']) }}">
+                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h2 class="section-title">Order Summary</h2>
+        <div class="summary-line">
+          <span class="muted">Subtotal ({{ cart['item_count'] }} items)</span>
+          <span>&#8377;{{ "%.2f"|format(cart['subtotal']) }}</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">GST (5%)</span>
+          <span>&#8377;{{ "%.2f"|format(cart['tax']) }}</span>
+        </div>
+        <div class="summary-line">
+          <span class="muted">Delivery Fee</span>
+          <span>&#8377;{{ "%.2f"|format(cart['delivery_fee']) }}</span>
+        </div>
+        <div class="summary-line summary-total">
+          <span>Grand Total</span>
+          <span>&#8377;{{ "%.2f"|format(cart['total']) }}</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 18px;">
+          <a href="{{ url_for('checkout') }}" class="btn btn-primary btn-block">Proceed to Checkout &rarr;</a>
+          <a href="{{ url_for('restaurant_detail', restaurant_id=cart['restaurant']['id']) }}" class="btn btn-outline btn-block">
+            Add More Items
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body" style="text-align: center; padding: 48px 20px;">
+      <h2 style="margin-top: 0;">Your shopping cart is empty</h2>
+      <p class="muted">Explore restaurants and add your favorite dishes to start an order.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Restaurants</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Login | FoodDash{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card">
+    <div class="card-body" style="padding: 28px;">
+      <h1 style="margin: 0 0 6px; font-size: 1.5rem;">Sign in to FoodDash</h1>
+      <p class="muted" style="margin: 0 0 20px;">Manage your cart, place orders, and track deliveries.</p>
+
+      <form method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}" />
+        <div class="form-group">
+          <label class="form-label" for="login-identifier">Username or Email</label>
+          <input
+            id="login-identifier"
+            type="text"
+            name="identifier"
+            class="form-control"
+            value="{{ identifier }}"
+            placeholder="e.g. joel or admin"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            name="password"
+            class="form-control"
+            placeholder="Enter password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <div class="muted" style="font-size: 0.82rem; margin-bottom: 8px; font-weight: 600;">Quick Demo Accounts:</div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoLogin('joel', 'student123')">
+            Customer (joel / student123)
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoLogin('admin', 'admin123')">
+            Admin (admin / admin123)
+          </button>
+        </div>
+      </div>
+
+      <p class="muted" style="margin: 18px 0 0; font-size: 0.9rem; text-align: center;">
+        New customer? <a href="{{ url_for('register') }}" style="color: var(--brand); font-weight: 700;">Create an account</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

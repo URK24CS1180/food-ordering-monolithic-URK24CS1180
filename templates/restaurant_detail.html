@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant['name'] }} | Menu | FoodDash{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 16px;">
+  <a href="{{ url_for('index') }}" class="btn btn-outline btn-sm">&larr; Back to Restaurants</a>
+</div>
+
+<section class="card" style="margin-bottom: 24px;">
+  <div class="restaurant-banner" style="background: linear-gradient(135deg, {{ restaurant['badge_color'] }}, #0f172a); padding: 26px;">
+    <div>
+      <span class="badge {% if restaurant['is_open'] %}badge-success{% else %}badge-danger{% endif %}" style="margin-bottom: 8px;">
+        {{ 'Accepting Orders' if restaurant['is_open'] else 'Currently Closed' }}
+      </span>
+      <h1 style="margin: 0 0 4px; font-size: 1.7rem;">{{ restaurant['name'] }}</h1>
+      <div style="opacity: 0.92;">{{ restaurant['cuisine'] }} &bull; {{ restaurant['address'] }}</div>
+    </div>
+    <div style="text-align: right;">
+      <div class="rating-pill" style="display: inline-block; margin-bottom: 8px;">&#9733; {{ "%.1f"|format(restaurant['rating']) }}</div>
+      <div style="font-size: 0.9rem;">ETA: {{ restaurant['delivery_time_mins'] }} mins</div>
+    </div>
+  </div>
+  <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+    <p class="muted" style="margin: 0; max-width: 650px;">{{ restaurant['description'] }}</p>
+
+    <form method="get" action="{{ url_for('restaurant_detail', restaurant_id=restaurant['id']) }}" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      <input
+        type="text"
+        name="search"
+        class="form-control"
+        style="width: 210px;"
+        placeholder="Search menu items..."
+        value="{{ search }}"
+      />
+      <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600;">
+        <input type="checkbox" name="veg_only" value="1" {% if veg_only %}checked{% endif %} />
+        Veg Only
+      </label>
+      <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+    </form>
+  </div>
+</section>
+
+{% if cart_restaurant_id and cart_restaurant_id != restaurant['id'] %}
+  <div class="alert alert-warning">
+    <span>Your shopping cart has items from another restaurant. Adding an item below with "Switch &amp; Add" will replace your current cart.</span>
+    <a href="{{ url_for('view_cart') }}" class="btn btn-sm btn-outline">View Current Cart</a>
+  </div>
+{% endif %}
+
+{% for category, items in grouped_menu.items() %}
+  <h2 class="section-title" style="margin-top: 24px;">{{ category }}</h2>
+  <div class="grid grid-2" style="margin-bottom: 18px;">
+    {% for item in items %}
+      <div class="card">
+        <div class="card-body" style="display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;">
+          <div style="flex: 1;">
+            <div style="display: flex; align-items: center; margin-bottom: 4px;">
+              <span class="veg-dot {% if not item['is_veg'] %}nonveg-dot{% endif %}" title="{{ 'Vegetarian' if item['is_veg'] else 'Non-Vegetarian' }}"></span>
+              <strong style="font-size: 1.05rem;">{{ item['name'] }}</strong>
+            </div>
+            <p class="muted" style="margin: 4px 0 10px; font-size: 0.9rem;">{{ item['description'] }}</p>
+            <div class="price">&#8377;{{ "%.2f"|format(item['price']) }}</div>
+          </div>
+
+          <div style="min-width: 140px; text-align: right;">
+            {% if not restaurant['is_open'] or not item['is_available'] %}
+              <span class="badge badge-danger">Unavailable</span>
+            {% elif current_user %}
+              <form method="post" action="{{ url_for('add_to_cart') }}" style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
+                <input type="hidden" name="menu_item_id" value="{{ item['id'] }}" />
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <input type="number" name="quantity" value="1" min="1" max="20" class="form-control" style="width: 64px; padding: 6px 8px;" />
+                  {% if cart_restaurant_id and cart_restaurant_id != restaurant['id'] %}
+                    <input type="hidden" name="replace_cart" value="1" />
+                    <button type="submit" class="btn btn-primary btn-sm">Switch &amp; Add</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+                  {% endif %}
+                </div>
+              </form>
+            {% else %}
+              <a href="{{ url_for('login', next=request.path) }}" class="btn btn-outline btn-sm">Login to Order</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body">
+      <p class="muted" style="margin: 0;">No menu items match the selected filter.</p>
+    </div>
+  </div>
+{% endfor %}
+{% endblock %}

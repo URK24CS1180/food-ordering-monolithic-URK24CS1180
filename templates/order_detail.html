@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order['order_number'] }} | FoodDash{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+  <div>
+    <a href="{{ url_for('list_orders') }}" class="btn btn-outline btn-sm">&larr; Back to Orders</a>
+    <h1 style="margin: 10px 0 2px; font-size: 1.65rem;">Order {{ order['order_number'] }}</h1>
+    <div class="muted">{{ order['restaurant_name'] }} &bull; Placed {{ order['created_at'] }}</div>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <button id="refresh-tracking-btn" type="button" class="btn btn-outline btn-sm" onclick="refreshOrderStatus('{{ order['order_number'] }}')">
+      Refresh Live Status
+    </button>
+    {% if order['status'] in ['Order Placed', 'Confirmed'] %}
+      <form method="post" action="{{ url_for('cancel_order', order_id=order['id']) }}">
+        <button type="submit" class="btn btn-danger btn-sm">Cancel Order</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Feature 7: Order Tracking Stepper -->
+<section class="card" style="margin-bottom: 22px;">
+  <div class="card-body">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <h2 class="section-title" style="margin: 0;">Live Order Tracking</h2>
+      <span id="live-order-status" class="badge {% if order['status'] == 'Delivered' %}badge-success{% elif order['status'] == 'Cancelled' %}badge-danger{% else %}badge-warning{% endif %}">
+        {{ order['status'] }}
+      </span>
+    </div>
+
+    {% if order['status'] == 'Cancelled' %}
+      <div class="alert alert-danger" style="margin-top: 16px; margin-bottom: 0;">
+        <span>This order was cancelled. Any paid amount has been marked as Refunded.</span>
+      </div>
+    {% else %}
+      <div class="stepper">
+        {% for stage in order_stages %}
+          {% set idx = loop.index0 %}
+          <div class="step {% if idx < current_stage_idx or (idx == current_stage_idx and order['status'] == 'Delivered') %}done{% elif idx == current_stage_idx %}current{% endif %}">
+            <div class="step-num">{{ loop.index }}</div>
+            <div>{{ stage }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="split-layout">
+  <!-- Feature 5: Order Items -->
+  <div class="card">
+    <div class="card-body">
+      <h2 class="section-title">Order Details &amp; Receipt</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td><strong>{{ item['item_name'] }}</strong></td>
+                <td>{{ item['quantity'] }}</td>
+                <td>&#8377;{{ "%.2f"|format(item['unit_price']) }}</td>
+                <td>&#8377;{{ "%.2f"|format(item['line_total']) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="summary-line"><span class="muted">Subtotal</span><span>&#8377;{{ "%.2f"|format(order['subtotal']) }}</span></div>
+        <div class="summary-line"><span class="muted">GST (5%)</span><span>&#8377;{{ "%.2f"|format(order['tax']) }}</span></div>
+        <div class="summary-line"><span class="muted">Delivery Fee</span><span>&#8377;{{ "%.2f"|format(order['delivery_fee']) }}</span></div>
+        <div class="summary-line summary-total"><span>Total Amount</span><span>&#8377;{{ "%.2f"|format(order['total_amount']) }}</span></div>
+      </div>
+
+      <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.9rem;">
+        <div><strong>Delivery Address:</strong> {{ order['delivery_address'] }}</div>
+        <div><strong>Contact Phone:</strong> {{ order['contact_phone'] }}</div>
+        {% if order['special_instructions'] %}
+          <div><strong>Instructions:</strong> {{ order['special_instructions'] }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature 6 & 8: Payment & Delivery Management Cards -->
+  <div style="display: flex; flex-direction: column; gap: 18px;">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="section-title">Payment Information</h2>
+        {% if payment %}
+          <div class="summary-line">
+            <span class="muted">Status</span>
+            <span id="live-payment-status" class="badge {% if payment['payment_status'] == 'Paid' %}badge-success{% elif payment['payment_status'] == 'Failed' %}badge-danger{% else %}badge-warning{% endif %}">
+              {{ payment['payment_status'] }}
+            </span>
+          </div>
+          <div class="summary-line"><span class="muted">Method</span><span>{{ payment['payment_method'] }}</span></div>
+          <div class="summary-line"><span class="muted">Transaction ID</span><span><code>{{ payment['transaction_id'] }}</code></span></div>
+          <div class="summary-line"><span class="muted">Amount</span><span>&#8377;{{ "%.2f"|format(payment['amount']) }}</span></div>
+
+          {% if payment['payment_status'] in ['Pending', 'Failed'] and order['status'] != 'Cancelled' %}
+            <form method="post" action="{{ url_for('retry_payment', order_id=order['id']) }}" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+              <label class="form-label">Complete / Retry Simulated Payment</label>
+              <div style="display: flex; gap: 8px;">
+                <select name="payment_method" class="form-control">
+                  {% for m in payment_methods if m != 'Cash on Delivery' %}
+                    <option value="{{ m }}">{{ m }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-success btn-sm" style="white-space: nowrap;">Pay Now</button>
+              </div>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h2 class="section-title">Delivery Assignment</h2>
+        {% if delivery %}
+          <div class="summary-line">
+            <span class="muted">Delivery Status</span>
+            <span id="live-delivery-status" class="badge badge-info">{{ delivery['delivery_status'] }}</span>
+          </div>
+          <div class="summary-line"><span class="muted">Partner</span><span id="live-driver-name">{{ delivery['driver_name'] }}</span></div>
+          {% if delivery['driver_phone'] %}
+            <div class="summary-line"><span class="muted">Rider Phone</span><span>{{ delivery['driver_phone'] }}</span></div>
+          {% endif %}
+          {% if delivery['vehicle_number'] %}
+            <div class="summary-line"><span class="muted">Vehicle</span><span>{{ delivery['vehicle_number'] }}</span></div>
+          {% endif %}
+          <div class="summary-line"><span class="muted">Est. Delivery Time</span><span>{{ delivery['estimated_minutes'] }} mins</span></div>
+          {% if delivery['notes'] %}
+            <p class="muted" style="margin: 10px 0 0; font-size: 0.85rem;">Note: {{ delivery['notes'] }}</p>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

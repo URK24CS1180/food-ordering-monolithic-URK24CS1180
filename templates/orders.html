@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My Orders | FoodDash{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+  <h1 style="margin: 0; font-size: 1.65rem;">My Orders &amp; History</h1>
+  <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">+ Order More Food</a>
+</div>
+
+<div class="grid">
+  {% for o in orders %}
+    <div class="card">
+      <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+            <strong style="font-size: 1.1rem;">{{ o['order_number'] }}</strong>
+            <span class="badge {% if o['status'] == 'Delivered' %}badge-success{% elif o['status'] == 'Cancelled' %}badge-danger{% else %}badge-warning{% endif %}">
+              {{ o['status'] }}
+            </span>
+            <span class="badge {% if o['payment_status'] == 'Paid' %}badge-success{% elif o['payment_status'] == 'Failed' %}badge-danger{% else %}badge-neutral{% endif %}">
+              Payment: {{ o['payment_status'] }} ({{ o['payment_method'] }})
+            </span>
+          </div>
+          <div style="font-weight: 600;">{{ o['restaurant_name'] }} &bull; &#8377;{{ "%.2f"|format(o['total_amount']) }}</div>
+          <div class="muted" style="font-size: 0.84rem;">
+            Delivery: {{ o['delivery_status'] }}
+            {% if o['driver_name'] and o['driver_name'] != 'Pending Dispatch' %}
+              &bull; Rider: {{ o['driver_name'] }}
+            {% endif %}
+            &bull; Placed {{ o['created_at'] }}
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <a href="{{ url_for('order_detail', order_id=o['id']) }}" class="btn btn-dark btn-sm">Track &amp; View Details</a>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="card-body" style="text-align: center; padding: 42px 20px;">
+        <h2 style="margin-top: 0;">You haven't placed any orders yet</h2>
+        <p class="muted">Browse local kitchens and place your first order.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Restaurants</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
